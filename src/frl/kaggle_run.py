@@ -49,11 +49,20 @@ finally:  # save whatever was produced, even if a command failed
 '''
 
 
-def kaggle(*args):
-    r = subprocess.run([KAGGLE, *map(str, args)], capture_output=True, text=True)
-    if r.returncode or "error" in r.stdout.lower():
-        raise RuntimeError(f"kaggle {args[0]} {args[1]}: {(r.stdout + r.stderr).strip()[-400:]}")
-    return r.stdout
+NETWORK = re.compile(r"Max retries|NameResolution|ConnectionError|Timeout|temporarily", re.I)
+
+
+def kaggle(*args, tries=10):
+    """Call the Kaggle CLI; retry brief network drops (common over a long wait), fail on real errors."""
+    for attempt in range(tries):
+        r = subprocess.run([KAGGLE, *map(str, args)], capture_output=True, text=True)
+        msg = (r.stdout + r.stderr).strip()
+        if not (r.returncode or "error" in r.stdout.lower()):
+            return r.stdout
+        if not NETWORK.search(msg) or attempt == tries - 1:
+            raise RuntimeError(f"kaggle {args[0]} {args[1]}: {msg[-400:]}")
+        print(time.strftime("%H:%M"), "network hiccup, retrying in 30 s", flush=True)
+        time.sleep(30)
 
 
 def bundle():

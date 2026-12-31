@@ -18,7 +18,7 @@ This file is the single source of truth for **how to proceed**. Read it at the s
 9. Before coding a step, first understand the current state (code, results, tracker), so every step stays consistent with the ones before it.
 
 ### Your own rules (add below)
-- **All training runs on Kaggle, never on the laptop** (2026-12-31). Runs go as private Kaggle kernels under the owner's account. Only seconds-long checks (pytest, git) run locally.
+- **All training runs on Kaggle, never on the laptop** (2026-12-31). Runs go as private Kaggle kernels under the owner's account. Only seconds-long work runs locally: pytest, git, merging results, and (owner's OK, 2026-12-31) the Step 7 bootstrap (about 30 s) and charts.
 - Goal: finish the whole project today (2026-12-31). Keep each step moving.
 - **Auto-advance** (2026-12-31): if a step's results look correct (no leakage, numbers make sense, tests pass), commit and push it as surjit10 and start the next step without waiting. Stop and ask only if something looks wrong.
 
@@ -47,7 +47,7 @@ read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, re
 | 2 | SQL and data quality | ✅ approved, committed (local) | `sql/01_load.sql`, `sql/02_quality_checks.sql`, `notebooks/01_data_quality.ipynb` |
 | 3 | Features | ✅ approved, committed (local) | `sql/03_features.sql`, `sql/03_feature_summary.sql`, `tests/test_features.py`, `results/feature_summary.csv` |
 | 4 | Baseline | ✅ done (auto-advance), committed and pushed | `results/baseline.csv`, `results/baseline_grid.csv`, `results/best_model.json`, `results/leakage_check.csv` |
-| 5 | Damage the labels | 🔵 running on Kaggle (5 parallel jobs) | `results/label_damage.csv`, `results/label_damage_sample10.csv` |
+| 5 | Damage the labels | ✅ done (auto-advance), committed and pushed | `results/label_damage.csv`, `results/label_damage_sample10.csv` |
 | 6 | Test fixes | 🔵 queued on Kaggle (5 jobs, start as slots free) | `results/fixes.csv` |
 | 7 | Confidence intervals and charts | ⬜ | `results/bootstrap_ci.csv`, `results/figures/*.png` |
 | 8 | Report and README | ⬜ | `reports/risk_report.md`, `README.md` |
@@ -168,6 +168,13 @@ Modules are created only when their step needs them, so there is no empty code.
 **Interview points:** why a time split rather than a random one (a random split leaks the future and overstates the score), and why a top-1% budget (an investigation team can review only so many alerts).
 
 ### Step 5: Damage the labels (training labels only)
+**Result** (`results/label_damage.csv`; 21 full-data runs plus a 10% sample run, 5 parallel Kaggle jobs, about 25 min of wall time). Test PR-AUC (clean 0.510) and change in fraud value caught in the top 1% (clean 14.8%):
+- **Late:** 15 days 0.384 (−2.1 pp value), 30 days 0.365 (−2.9 pp), 60 days 0.271 (−4.0 pp). By far the most damaging, and it gets worse with delay.
+- **Missing (mean of 5 seeds):** 5% 0.496, 15% 0.481, 30% 0.460. PR-AUC drops steadily, but value caught is *higher* than clean (+0.8 to +1.3 pp).
+- **Blocked:** top 1% 0.497, top 2% 0.493. Small PR-AUC loss, value caught higher (+1.8 to +2.2 pp).
+- Why late hurts most: it hides fraud in the newest training data, the part closest to the test period, so recent fraud patterns are taught as "genuine". Missing labels are random, so the remaining fraud still shows what fraud looks like.
+- The dollar metric (about 874 alerts in the test month) is noisy. Step 7's intervals decide which differences are real.
+- Checks: labels hidden = exactly 5/15/30% of 14,748 training frauds. Blocked rows = exactly 1%/2% of periods 2–4. The clean run reproduces Step 4 to the cent. The 10% sample ranks the problems the same way.
 **Build** `src/frl/damage.py` (pure functions that return a new `y` or a keep-mask) and `src/frl/label_damage.py` (the runner).
 - The model is always the best baseline config, and it is always scored on the **original** test labels.
 - **A. Late:** fraud with `TransactionDT` in the last 15 / 30 / 60 days of training → relabelled genuine (chargebacks not arrived yet). Deterministic.
@@ -244,3 +251,4 @@ Modules are created only when their step needs them, so there is no empty code.
 - **2026-12-31 – Step 3 (done, waiting for review):** card-history features using strictly earlier payments only, 5 leakage tests (including a real-data cut at day 90), checked by planting leaks. Step 2 committed locally as surjit10.
 - **2026-12-31 – Step 4 (work in progress):** model table with 6 time periods, metrics, the two model pipelines, the baseline runner and tests (11 pass). The 10% dry run worked (HistGradientBoosting beat logistic regression on validation, no sign of leakage). The full local run was stopped at the owner's request, who will train on Kaggle: set `FRL_DATA=/kaggle/input/ieee-fraud-detection` and `FRL_DB=/kaggle/working/fraud.duckdb`, then run `python -m frl.load && python -m frl.features && python -u -m frl.baseline`, and copy the 4 files from `results/` back. Steps 2–4 pushed to GitHub at the owner's request.
 - **2026-12-31 – Step 4 done:** Kaggle run finished at 12:09. Results checked (no leakage), committed and pushed. Steps 5–6 coded and tested locally (no training), and launched as parallel Kaggle jobs.
+- **2026-12-31 – Step 5 done:** merged 5 parallel Kaggle parts, checked, committed and pushed. Step 6's 5 jobs running on Kaggle.
