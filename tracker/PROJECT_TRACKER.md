@@ -42,8 +42,8 @@ read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, re
 | Step | Name | Status | Main outputs |
 |---|---|---|---|
 | 1 | Setup | ✅ approved, committed, pushed | folders, venv, `requirements.txt`, `.gitignore`, `CLAUDE.md`, this tracker |
-| 2 | SQL and data quality | 🟡 waiting for review | `sql/01_load.sql`, `sql/02_quality_checks.sql`, `notebooks/01_data_quality.ipynb` |
-| 3 | Features | ⬜ | `sql/03_features.sql`, `tests/test_features.py` |
+| 2 | SQL and data quality | ✅ approved, committed (local) | `sql/01_load.sql`, `sql/02_quality_checks.sql`, `notebooks/01_data_quality.ipynb` |
+| 3 | Features | 🟡 waiting for review | `sql/03_features.sql`, `sql/03_feature_summary.sql`, `tests/test_features.py`, `results/feature_summary.csv` |
 | 4 | Baseline | ⬜ | `results/baseline.csv`, `results/best_model.json` |
 | 5 | Damage the labels | ⬜ | `results/label_damage.csv` |
 | 6 | Test fixes | ⬜ | `results/fixes.csv` |
@@ -116,6 +116,9 @@ Modules are created only when their step needs them, so there is no empty code.
 **Interview points:** why a LEFT JOIN (identity exists for only some payments, and we must not drop payments), and why fraud rate by week matters (it shows drift before we choose a time split).
 
 ### Step 3: Features (no future data)
+**Done:** `make features` builds the `features` table in under 1 s and writes `results/feature_summary.csv`. All 5 feature tests pass. Three planted leaks were each caught by the tests: a `ROWS` frame, a frame that includes the future, and use of the label.
+**Limitation found:** left-censoring. The data starts on day 1, so a card's history before then is unknown, and early payments look like "first" payments more often. All models see the same features, so comparisons between label problems stay fair.
+
 **Build** `sql/03_features.sql` → table `features(TransactionID, card_id, past_txn_count, secs_since_last_txn, amt_to_past_avg)`.
 - `card_id = card1|card2|card3|card5|addr1`, with NULLs written as `NA` so they do not merge silently.
   **Limitation:** this is an approximate card ID. Two real cards can share it, and one card that changes address splits into two IDs.
@@ -209,6 +212,9 @@ Modules are created only when their step needs them, so there is no empty code.
 | D11 | `FRL_DB` environment override | Tests run the same SQL on a tiny made-up database, never on the real data. |
 | D12 | "Key numbers" cell before each summary | Any derived figure (ratio, share) is computed in code, never worked out by hand. |
 | D13 | Only the two `train_*` files are extracted from the Kaggle zip | Kaggle's test files have no labels, so they are never on disk for this project. |
+| D14 | `RANGE … 1 PRECEDING` window, not `ROWS` | 17,191 payments share a second with another payment. `ROWS` would let a same-second payment count as "earlier" depending on row order. `RANGE` on seconds counts only payments at least 1 s earlier. |
+| D15 | Card parts cast to whole numbers, missing → `NA` | `card2=150.0` and `150` become the same text, and a missing part never silently merges with a real value. |
+| D16 | Tests proven by planted leaks | A test that cannot fail proves nothing. We broke the SQL three ways and the tests caught each one. |
 
 ---
 
@@ -216,3 +222,4 @@ Modules are created only when their step needs them, so there is no empty code.
 - **2026-12-31 – Step 1:** created the structure, venv, requirements, .gitignore, CLAUDE.md and this tracker, initialised git and pushed the setup at the owner's request.
 - **2026-12-31 – Step 2 (in progress):** wrote the load SQL, quality checks, notebook and tests. They are tested on made-up data and waiting for the Kaggle CSVs (no Kaggle credentials on this machine). Note: DuckDB 2.0 removed `relation.fetchone()`, so use `con.execute(...).fetchone()`.
 - **2026-12-31 – Step 2 (done, waiting for review):** the owner placed the Kaggle zip in `data/`. Extracted `train_transaction.csv` (590,540 × 394) and `train_identity.csv` (144,233 × 41), loaded them, ran the notebook and wrote the summary.
+- **2026-12-31 – Step 3 (done, waiting for review):** card-history features using strictly earlier payments only, 5 leakage tests (including a real-data cut at day 90), checked by planting leaks. Step 2 committed locally as surjit10.

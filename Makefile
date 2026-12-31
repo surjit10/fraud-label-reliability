@@ -23,3 +23,8 @@ data: $(DB)
 
 quality: $(DB)
 	$(NB) notebooks/01_data_quality.ipynb
+
+# ---- Step 3: card-history features ------------------------------------------
+.PHONY: features
+features: $(DB)
+	$(PY) -m frl.features
