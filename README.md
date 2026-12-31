@@ -92,6 +92,7 @@ Without Kaggle, the same steps run locally: `make baseline label-damage`, `pytho
 - **The label problems are simulated.** IEEE-CIS labels are complete, so late, missing and blocked labels were created on purpose. The results show the size and direction of each effect, not any real bank's losses.
 - **The card ID is approximate.** `card1|card2|card3|card5|addr1` can merge two cards or split one card that changes address. Card history is also unknown before the data starts (7.3% of payments are a card's first).
 - **One test month and one model setting.** At a 1% budget (874 alerts), dollar results swing with a few large frauds. The intervals cover test-sample noise, not retraining noise. That is why the dollar *gains* from missing and blocked labels should not be read as a real benefit.
+- **Model settings are fixed.** They were chosen once on clean validation labels and reused for every damaged run, so only the labels change. A real team with damaged labels would also tune on damaged labels.
 - The 339 anonymous `V` columns are left out for memory and clarity.
 
 Data: [IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection) (competition rules apply; data is not redistributed here).

@@ -41,7 +41,7 @@ SELECT regexp_replace(column_name, '\d+$', '') AS column_group,
 FROM (SELECT column_name, 1 - non_null / (SELECT COUNT(*) FROM txn) AS missing_share
       FROM (UNPIVOT (SELECT COUNT(COLUMNS(*)) FROM txn) ON COLUMNS(*) INTO NAME column_name VALUE non_null))
 GROUP BY ALL
-ORDER BY avg_missing DESC;
+ORDER BY avg_missing DESC, column_group;   -- tiebreak keeps the order identical across runs
 
 -- name: fraud_by_week
 -- Weeks counted from the first payment; the last week may be partial (see n).
@@ -62,9 +62,9 @@ GROUP BY amount_band, lo ORDER BY lo;
 -- card4 is the card network, card6 is debit or credit.
 SELECT COALESCE(card4, 'missing') AS card_network, COALESCE(card6, 'missing') AS card_type,
        COUNT(*) AS n, SUM(isFraud)::BIGINT AS fraud, AVG(isFraud) AS fraud_rate
-FROM txn GROUP BY ALL ORDER BY n DESC;
+FROM txn GROUP BY ALL ORDER BY n DESC, card_network, card_type;
 
 -- name: fraud_by_device
 SELECT CASE WHEN NOT has_identity THEN 'no identity row' ELSE COALESCE(DeviceType, 'unknown') END AS device,
        COUNT(*) AS n, SUM(isFraud)::BIGINT AS fraud, AVG(isFraud) AS fraud_rate
-FROM txn GROUP BY ALL ORDER BY n DESC;
+FROM txn GROUP BY ALL ORDER BY n DESC, device;

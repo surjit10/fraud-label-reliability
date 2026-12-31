@@ -40,12 +40,17 @@ print(sys.version, "| cores:", os.cpu_count(), flush=True)
 sh("pip install -q -r requirements.txt && pip install -q -e .")
 os.environ.update(PYTHONUNBUFFERED="1", FRL_DB="/tmp/fraud.duckdb",
                   FRL_DATA=os.path.dirname(glob.glob("/kaggle/input/**/train_transaction.csv", recursive=True)[0]))
+files = lambda: {{p: os.path.getmtime(p) for p in glob.glob("results/**", recursive=True) if os.path.isfile(p)}}
+before = files()
 try:
     sh("python -m frl.load && python -m frl.features")
     for c in COMMANDS:
         sh(c)
-finally:  # save whatever was produced, even if a command failed
-    shutil.copytree("results", "/kaggle/working/results", dirs_exist_ok=True)
+finally:  # send back only what this job wrote (even if a command failed), never the bundled copies
+    for p, t in files().items():
+        if before.get(p) != t:
+            os.makedirs(os.path.dirname("/kaggle/working/" + p), exist_ok=True)
+            shutil.copy2(p, "/kaggle/working/" + p)
 '''
 
 

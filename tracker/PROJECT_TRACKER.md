@@ -51,7 +51,7 @@ read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, re
 | 6 | Test fixes | ✅ done (auto-advance), committed and pushed | `results/fixes.csv` |
 | 7 | Confidence intervals and charts | ✅ done (auto-advance), committed and pushed | `results/bootstrap_ci.csv`, `results/figures/*.png` |
 | 8 | Report and README | ✅ done (auto-advance), committed and pushed | `reports/risk_report.md`, `README.md`, `results/key_numbers.json` |
-| 9 | Final check | ⬜ | clean rerun log, numbers check, 10 interview questions |
+| 9 | Final check | ✅ rerun verified, committed and pushed (interview practice ongoing) | identical rerun, numbers check |
 | 10 | Publish | ⬜ | public repo link |
 
 Legend: ⬜ not started · 🔵 in progress · 🟡 waiting for review · ✅ approved and committed
@@ -214,6 +214,16 @@ Modules are created only when their step needs them, so there is no empty code.
 - Every number is copied from `results/`, with the source file named.
 
 ### Step 9: Final check
+**Result:**
+- **Full rerun from scratch** (2026-12-31, 13:33–14:35). Locally: deleted the DB, ran `make data quality features`. On Kaggle: all 11 training jobs (baseline, 5 damage parts, 5 fix parts). Then `make analysis` locally.
+  - `baseline.csv`, `best_model.json`, `leakage_check.csv`, `feature_summary.csv`, `label_damage*.csv`, `fixes.csv`, `bootstrap_ci.csv`, `key_numbers.json` and both charts are **identical** to the committed versions.
+  - Only the `fit_seconds` timings in `baseline_grid.csv` differ, as expected, so the committed file was kept.
+- **Fixed:**
+  - Three quality queries sorted tied rows in a random order, so the notebook differed between runs. Added tiebreaks; the outputs are now identical across runs.
+  - Kaggle jobs now return only files they wrote, never the bundled copies.
+  - Import order in `label_damage.py`.
+- **Leakage review:** thresholds use training data only. The test period is never trained on. Encoders are fitted inside the pipeline. Features are tested. Parts are checked to cover the same test rows. Added a limitation: model settings are fixed at the clean-label choice.
+- **Numbers check:** every number in the README and report matches results/.
 - `make clean && make all` from scratch, then `make test`.
 - A leakage review (features, splits, fixes use only training info).
 - A numbers check: a script confirms that every number in the README and report matches `results/`.
@@ -268,3 +278,4 @@ Modules are created only when their step needs them, so there is no empty code.
 - **2026-12-31 – Step 6 done:** merged 5 parallel Kaggle parts, fixed the recovered-share definition (blank when there is no loss), committed and pushed.
 - **2026-12-31 – Step 7 done:** bootstrap intervals and charts, deltas checked against label_damage.csv and fixes.csv (identical up to float32 rounding, < 1e-5), committed and pushed.
 - **2026-12-31 – Step 8 done:** risk report, README, key_numbers.json and the numbers check (passes), committed and pushed.
+- **2026-12-31 – Step 9:** full rerun reproduced every result exactly. Review fixes committed and pushed.

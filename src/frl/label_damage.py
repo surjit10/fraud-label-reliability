@@ -13,12 +13,12 @@ import pandas as pd
 
 from frl import damage
 from frl.config import BLOCK_FRACS, LATE_DAYS, MISSING_FRACS, RESULTS, SEEDS
-
-PARTS, PRED = RESULTS / "parts", RESULTS / "predictions"
-SCENARIOS = ("clean", "late", "missing", "blocked")
 from frl.data import inputs, load, split
 from frl.metrics import evaluate
 from frl.models import best_model, fit, predict
+
+PARTS, PRED = RESULTS / "parts", RESULTS / "predictions"
+SCENARIOS = ("clean", "late", "missing", "blocked")
 
 METRICS = ["pr_auc", "recall_top1", "value_top1", "value_top1_usd"]
 
