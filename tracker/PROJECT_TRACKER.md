@@ -52,7 +52,7 @@ read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, re
 | 7 | Confidence intervals and charts | ✅ done (auto-advance), committed and pushed | `results/bootstrap_ci.csv`, `results/figures/*.png` |
 | 8 | Report and README | ✅ done (auto-advance), committed and pushed | `reports/risk_report.md`, `README.md`, `results/key_numbers.json` |
 | 9 | Final check | ✅ rerun verified, committed and pushed (interview practice ongoing) | identical rerun, numbers check |
-| 10 | Publish | ⬜ | public repo link |
+| 10 | Publish | ✅ published | https://github.com/surjit10/fraud-label-reliability |
 
 Legend: ⬜ not started · 🔵 in progress · 🟡 waiting for review · ✅ approved and committed
 
@@ -230,6 +230,11 @@ Modules are created only when their step needs them, so there is no empty code.
 - Then 10 interview questions, one at a time, with corrections.
 
 ### Step 10: Publish
+**Done (2026-12-31):**
+- The full git history contains no data, database, Kaggle token, GitHub token or personal email; the only file in `data/` is `.gitkeep`.
+- 10+ commits, all by surjit10 (noreply address), with no co-author trailers. GitHub lists surjit10 as the only contributor.
+- The repo is public at https://github.com/surjit10/fraud-label-reliability.
+- After the project, regenerate the Kaggle API token (it was shown in chat).
 - `git ls-files` contains no `data/`, `.duckdb`, `.env` or keys, and a grep finds no tokens.
 - Push to `github.com/surjit10/fraud-label-reliability` (public), then share the link.
 
@@ -279,3 +284,4 @@ Modules are created only when their step needs them, so there is no empty code.
 - **2026-12-31 – Step 7 done:** bootstrap intervals and charts, deltas checked against label_damage.csv and fixes.csv (identical up to float32 rounding, < 1e-5), committed and pushed.
 - **2026-12-31 – Step 8 done:** risk report, README, key_numbers.json and the numbers check (passes), committed and pushed.
 - **2026-12-31 – Step 9:** full rerun reproduced every result exactly. Review fixes committed and pushed.
+- **2026-12-31 – Step 10 done:** history scanned (clean), published.
