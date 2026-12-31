@@ -41,8 +41,8 @@ read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, re
 
 | Step | Name | Status | Main outputs |
 |---|---|---|---|
-| 1 | Setup | 🟡 waiting for review | folders, venv, `requirements.txt`, `.gitignore`, `CLAUDE.md`, this tracker |
-| 2 | SQL and data quality | ⬜ not started | `sql/01_load.sql`, `sql/02_quality_checks.sql`, `notebooks/01_data_quality.ipynb` |
+| 1 | Setup | ✅ approved, committed, pushed | folders, venv, `requirements.txt`, `.gitignore`, `CLAUDE.md`, this tracker |
+| 2 | SQL and data quality | 🟡 waiting for review | `sql/01_load.sql`, `sql/02_quality_checks.sql`, `notebooks/01_data_quality.ipynb` |
 | 3 | Features | ⬜ | `sql/03_features.sql`, `tests/test_features.py` |
 | 4 | Baseline | ⬜ | `results/baseline.csv`, `results/best_model.json` |
 | 5 | Damage the labels | ⬜ | `results/label_damage.csv` |
@@ -89,13 +89,16 @@ Modules are created only when their step needs them, so there is no empty code.
 
 ## 5. Blueprint, step by step
 
-### Step 1: Setup ✔ (done, waiting for review)
+### Step 1: Setup ✅
 - Folder layout as above. `.gitkeep` keeps the empty folders in git.
 - `.venv` with pinned `requirements.txt`, and `pip install -e .` so notebooks and tests can `import frl`.
 - `.gitignore` blocks `data/`, `*.duckdb`, `.venv`, secrets (`.env`, `kaggle.json`, keys) and per-row prediction files.
 - Git repo on branch `main`, remote `origin = github.com/surjit10/fraud-label-reliability`.
 
 ### Step 2: SQL and data quality
+**Done:** `db.py`, `load.py`, `plots.py`, `sql/01_load.sql`, `sql/02_quality_checks.sql`, the executed notebook with its summary, and `tests/test_data_quality.py`. `make data` takes about 35 s and `make quality` about 7 s.
+**Findings that shape later steps** (from the notebook): fraud rate drifts by week (2.07%–5.07%), so the time split is essential. 76% of payments have no identity row, and that group's fraud rate is much lower. Heavy missingness favours HistGradientBoosting, and logistic regression needs imputation plus missing indicators. 72.8% of fraud dollars are in the 100–1,000 bands, so value caught matters.
+
 **Build**
 - `src/frl/db.py`: `connect()` opens `data/fraud.duckdb`, `run_sql(file, **params)` runs a script, and `queries(file)` reads named blocks (`-- name: row_counts`) into a dict. The notebook then just loops over the checks.
 - `sql/01_load.sql`: `read_csv_auto` both CSVs into `transactions` and `identity`, then `txn = transactions LEFT JOIN identity USING (TransactionID)`.
@@ -199,8 +202,17 @@ Modules are created only when their step needs them, so there is no empty code.
 | D4 | Data and the DB file are git-ignored | Kaggle data cannot be redistributed, and it is large. |
 | D5 | Single contributor, no AI trailers | The owner is the sole author of the repo. |
 | D6 | Repo commit email = GitHub noreply address | Commits always link to the surjit10 account, and no personal email is made public. |
+| D7 | Project Jupyter kernel `frl` inside `.venv` | The machine's default `python3` kernel points at another project's venv. A named kernel makes notebooks always run with this project's libraries. |
+| D8 | `read_csv(sample_size = -1)` | DuckDB guesses column types from a sample. Some columns are empty for thousands of rows, so we scan the whole file to avoid wrong types. |
+| D9 | `has_identity` flag in `txn` | It separates "no identity row at all" from "identity row with a blank field". Those are different situations, and fraud rates may differ. |
+| D10 | Named SQL blocks (`-- name: x`) | All checks live in one SQL file, and the notebook loops over them. That gives one source of truth and no SQL inside Python. |
+| D11 | `FRL_DB` environment override | Tests run the same SQL on a tiny made-up database, never on the real data. |
+| D12 | "Key numbers" cell before each summary | Any derived figure (ratio, share) is computed in code, never worked out by hand. |
+| D13 | Only the two `train_*` files are extracted from the Kaggle zip | Kaggle's test files have no labels, so they are never on disk for this project. |
 
 ---
 
 ## 7. Change log
 - **2026-12-31 – Step 1:** created the structure, venv, requirements, .gitignore, CLAUDE.md and this tracker, initialised git and pushed the setup at the owner's request.
+- **2026-12-31 – Step 2 (in progress):** wrote the load SQL, quality checks, notebook and tests. They are tested on made-up data and waiting for the Kaggle CSVs (no Kaggle credentials on this machine). Note: DuckDB 2.0 removed `relation.fetchone()`, so use `con.execute(...).fetchone()`.
+- **2026-12-31 – Step 2 (done, waiting for review):** the owner placed the Kaggle zip in `data/`. Extracted `train_transaction.csv` (590,540 × 394) and `train_identity.csv` (144,233 × 41), loaded them, ran the notebook and wrote the summary.
