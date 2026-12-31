@@ -48,7 +48,7 @@ read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, re
 | 3 | Features | ✅ approved, committed (local) | `sql/03_features.sql`, `sql/03_feature_summary.sql`, `tests/test_features.py`, `results/feature_summary.csv` |
 | 4 | Baseline | ✅ done (auto-advance), committed and pushed | `results/baseline.csv`, `results/baseline_grid.csv`, `results/best_model.json`, `results/leakage_check.csv` |
 | 5 | Damage the labels | ✅ done (auto-advance), committed and pushed | `results/label_damage.csv`, `results/label_damage_sample10.csv` |
-| 6 | Test fixes | 🔵 queued on Kaggle (5 jobs, start as slots free) | `results/fixes.csv` |
+| 6 | Test fixes | ✅ done (auto-advance), committed and pushed | `results/fixes.csv` |
 | 7 | Confidence intervals and charts | ⬜ | `results/bootstrap_ci.csv`, `results/figures/*.png` |
 | 8 | Report and README | ⬜ | `reports/risk_report.md`, `README.md` |
 | 9 | Final check | ⬜ | clean rerun log, numbers check, 10 interview questions |
@@ -185,6 +185,11 @@ Modules are created only when their step needs them, so there is no empty code.
 - Per-row test scores → `results/predictions/*.parquet` (git-ignored, re-creatable) for the bootstrap in step 7.
 
 ### Step 6: Test fixes
+**Result** (`results/fixes.csv`; 28 runs, 5 parallel Kaggle jobs). Mean over seeds, test period:
+- **Late → drop newest N days: works.** PR-AUC 0.384→0.493 (15 d), 0.365→0.469 (30 d), 0.271→0.451 (60 d), winning back 86% / 72% / 75% of the lost PR-AUC. Fraud $ caught in the top 1% +$4,786 / +$4,802 / +$8,305 a month vs the damaged model, which is 49% / 36% / 45% of the dollar loss.
+- **Missing → reweight classes: fails.** PR-AUC is lower than the damaged model at every level (−0.010 on average). Dollars are unchanged or lower. Reweighting cannot tell which "genuine" labels are really hidden fraud.
+- **Blocked → release 5%, weight 20: mixed.** PR-AUC slightly up (0.497→0.504, 0.493→0.497). Dollars fall vs the damaged model (−$6.3k / −$5.9k) but stay above clean, because blocking had not cost dollars in the first place.
+- `recovered_*` is left blank when the damaged model was not worse than clean (nothing to win back). Per-seed ratios with tiny losses are unstable, so Step 7 uses bootstrap deltas instead.
 **Build** `src/frl/fixes.py` + `src/frl/run_fixes.py`
 - **Late → drop the newest 15 / 30 / 60 days** of training (both classes). Less data, but no false "genuine" labels.
 - **Missing → class reweighting** (balanced weights computed on the damaged labels). Honest expectation: reweighting does not undo label flips, so it may fail. If it fails, report it.
@@ -252,3 +257,4 @@ Modules are created only when their step needs them, so there is no empty code.
 - **2026-12-31 – Step 4 (work in progress):** model table with 6 time periods, metrics, the two model pipelines, the baseline runner and tests (11 pass). The 10% dry run worked (HistGradientBoosting beat logistic regression on validation, no sign of leakage). The full local run was stopped at the owner's request, who will train on Kaggle: set `FRL_DATA=/kaggle/input/ieee-fraud-detection` and `FRL_DB=/kaggle/working/fraud.duckdb`, then run `python -m frl.load && python -m frl.features && python -u -m frl.baseline`, and copy the 4 files from `results/` back. Steps 2–4 pushed to GitHub at the owner's request.
 - **2026-12-31 – Step 4 done:** Kaggle run finished at 12:09. Results checked (no leakage), committed and pushed. Steps 5–6 coded and tested locally (no training), and launched as parallel Kaggle jobs.
 - **2026-12-31 – Step 5 done:** merged 5 parallel Kaggle parts, checked, committed and pushed. Step 6's 5 jobs running on Kaggle.
+- **2026-12-31 – Step 6 done:** merged 5 parallel Kaggle parts, fixed the recovered-share definition (blank when there is no loss), committed and pushed.
