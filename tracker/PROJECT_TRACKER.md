@@ -18,7 +18,9 @@ This file is the single source of truth for **how to proceed**. Read it at the s
 9. Before coding a step, first understand the current state (code, results, tracker), so every step stays consistent with the ones before it.
 
 ### Your own rules (add below)
-- 
+- **All training runs on Kaggle, never on the laptop** (2026-12-31). Runs go as private Kaggle kernels under the owner's account. Only seconds-long checks (pytest, git) run locally.
+- Goal: finish the whole project today (2026-12-31). Keep each step moving.
+- **Auto-advance** (2026-12-31): if a step's results look correct (no leakage, numbers make sense, tests pass), commit and push it as surjit10 and start the next step without waiting. Stop and ask only if something looks wrong.
 
 ---
 
@@ -44,9 +46,9 @@ read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, re
 | 1 | Setup | ✅ approved, committed, pushed | folders, venv, `requirements.txt`, `.gitignore`, `CLAUDE.md`, this tracker |
 | 2 | SQL and data quality | ✅ approved, committed (local) | `sql/01_load.sql`, `sql/02_quality_checks.sql`, `notebooks/01_data_quality.ipynb` |
 | 3 | Features | ✅ approved, committed (local) | `sql/03_features.sql`, `sql/03_feature_summary.sql`, `tests/test_features.py`, `results/feature_summary.csv` |
-| 4 | Baseline | 🔵 code pushed (unreviewed work in progress); full training run on Kaggle by the owner | `results/baseline.csv`, `results/baseline_grid.csv`, `results/best_model.json`, `results/leakage_check.csv` |
-| 5 | Damage the labels | ⬜ | `results/label_damage.csv` |
-| 6 | Test fixes | ⬜ | `results/fixes.csv` |
+| 4 | Baseline | ✅ done (auto-advance), committed and pushed | `results/baseline.csv`, `results/baseline_grid.csv`, `results/best_model.json`, `results/leakage_check.csv` |
+| 5 | Damage the labels | 🔵 running on Kaggle (5 parallel jobs) | `results/label_damage.csv`, `results/label_damage_sample10.csv` |
+| 6 | Test fixes | 🔵 queued on Kaggle (5 jobs, start as slots free) | `results/fixes.csv` |
 | 7 | Confidence intervals and charts | ⬜ | `results/bootstrap_ci.csv`, `results/figures/*.png` |
 | 8 | Report and README | ⬜ | `reports/risk_report.md`, `README.md` |
 | 9 | Final check | ⬜ | clean rerun log, numbers check, 10 interview questions |
@@ -138,6 +140,15 @@ Modules are created only when their step needs them, so there is no empty code.
 **Interview point:** "strictly earlier" plus "no labels" is exactly what a live system can know at decision time.
 
 ### Step 4: Baseline
+**Result** (from `results/baseline.csv`, trained on Kaggle, 31 min of fitting for 18 settings):
+- Chosen on validation: **HistGradientBoosting** (learning_rate 0.1, 127 leaves, 1000 trees), validation PR-AUC 0.606.
+- Test (period 6): PR-AUC **0.510**, recall in top 1% 0.246 (ceiling 0.286), fraud value caught in top 1% **14.8% ($68,804)**.
+- Logistic regression test: PR-AUC 0.282, value caught 6.8%.
+- Leakage check: the best single feature (C12) reaches PR-AUC 0.195 alone, so there is no leak. Train PR-AUC = 1.0 is memorisation by a 1000-tree model; validation and test are normal.
+- Validation → test drop (0.606 → 0.510): period 6 is further from training (drift).
+- The best setting sits at the edge of the grid (largest model). More trees might add a little, but that does not change a study of *relative* damage.
+- Kaggle rebuilt `feature_summary.csv` identical to the local one, so features are reproducible.
+
 **Build**
 - `sql/04_model_table.sql`: `txn JOIN features`, plus `period = 1..6` from six **equal-width** bins of `TransactionDT` (min to max). Periods 1–4 train, 5 validation, 6 test.
 - `src/frl/data.py`: loads the model table as float32, gives the feature list and `split(df) → train/val/test`, and `sample(df, frac, seed)` for the 10% dry runs.
@@ -221,6 +232,8 @@ Modules are created only when their step needs them, so there is no empty code.
 | D20 | Logistic regression uses `alpha` (= 1/C) | scikit-learn 1.10 deprecates `C`. Same results, no warning, and real warnings (such as "did not converge") stay visible. |
 | D21 | Single-feature PR-AUC as a leakage smoke test | If one input alone ranked fraud almost perfectly, it would probably encode the answer. |
 | D22 | `make baseline` depends on `make features` | Reloading the DB must never leave stale features behind. |
+| D24 | Steps 5–6 split into parallel Kaggle jobs, merged locally | One fit of the best model takes about 3 min on Kaggle. Running in parallel cuts wall time about 5×. Kaggle allows at most 5 CPU jobs at once, so the tool waits for a free slot. The merge checks that every part scored the same test rows. |
+| D23 | `frl.kaggle_run` packs the working code into the Kaggle script | Training runs on Kaggle (owner's rule). Packing the code means unreviewed code never has to go to GitHub first. Kaggle rebuilds the DB from the competition files, runs the step and returns `results/`. Usage: `make kaggle-<step>`, or `python -m frl.kaggle_run <name> --fetch` to re-attach to a running job. |
 
 ---
 
@@ -230,3 +243,4 @@ Modules are created only when their step needs them, so there is no empty code.
 - **2026-12-31 – Step 2 (done, waiting for review):** the owner placed the Kaggle zip in `data/`. Extracted `train_transaction.csv` (590,540 × 394) and `train_identity.csv` (144,233 × 41), loaded them, ran the notebook and wrote the summary.
 - **2026-12-31 – Step 3 (done, waiting for review):** card-history features using strictly earlier payments only, 5 leakage tests (including a real-data cut at day 90), checked by planting leaks. Step 2 committed locally as surjit10.
 - **2026-12-31 – Step 4 (work in progress):** model table with 6 time periods, metrics, the two model pipelines, the baseline runner and tests (11 pass). The 10% dry run worked (HistGradientBoosting beat logistic regression on validation, no sign of leakage). The full local run was stopped at the owner's request, who will train on Kaggle: set `FRL_DATA=/kaggle/input/ieee-fraud-detection` and `FRL_DB=/kaggle/working/fraud.duckdb`, then run `python -m frl.load && python -m frl.features && python -u -m frl.baseline`, and copy the 4 files from `results/` back. Steps 2–4 pushed to GitHub at the owner's request.
+- **2026-12-31 – Step 4 done:** Kaggle run finished at 12:09. Results checked (no leakage), committed and pushed. Steps 5–6 coded and tested locally (no training), and launched as parallel Kaggle jobs.

@@ -12,7 +12,7 @@ from sklearn.metrics import average_precision_score
 from frl.config import RESULTS
 from frl.data import inputs, load, split
 from frl.metrics import evaluate
-from frl.models import make_model
+from frl.models import fit, predict
 
 GRID = {
     "logreg": [dict(alpha=a, class_weight=w) for a, w in product([10.0, 1.0, 0.1], [None, "balanced"])],  # alpha = 1/C
@@ -21,12 +21,8 @@ GRID = {
 }
 
 
-def fit(name, params, train, cols):
-    return make_model(name, *cols, **params).fit(train[sum(cols, [])], train.isFraud)
-
-
 def score(model, d, cols):
-    return evaluate(d.isFraud, model.predict_proba(d[sum(cols, [])])[:, 1], d.TransactionAmt)
+    return evaluate(d.isFraud, predict(model, d, cols), d.TransactionAmt)
 
 
 def single_feature_check(val, num):

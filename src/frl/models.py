@@ -1,4 +1,6 @@
 """The two candidate models, each as one scikit-learn pipeline that takes the raw model table."""
+import json
+
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.impute import SimpleImputer
@@ -6,7 +8,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 
-from frl.config import SEED
+from frl.config import RESULTS, SEED
 
 
 def make_model(name, cat, num, **params):
@@ -29,3 +31,20 @@ def make_model(name, cat, num, **params):
                                              early_stopping=False, random_state=SEED, **params)
         return make_pipeline(prep, hgb)
     raise ValueError(f"unknown model {name!r}")
+
+
+def fit(name, params, df, cols, y=None, weight=None):
+    """Train on df's inputs. y defaults to the true labels; weight gives each row a sample weight."""
+    model = make_model(name, *cols, **params)
+    kw = {} if weight is None else {f"{model.steps[-1][0]}__sample_weight": weight}
+    return model.fit(df[sum(cols, [])], df.isFraud if y is None else y, **kw)
+
+
+def predict(model, df, cols):
+    return model.predict_proba(df[sum(cols, [])])[:, 1]
+
+
+def best_model():
+    """The model and settings chosen in Step 4 (on validation only)."""
+    spec = json.loads((RESULTS / "best_model.json").read_text())
+    return spec["model"], spec["params"]

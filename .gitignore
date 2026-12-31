@@ -6,6 +6,7 @@ data/*
 
 # Re-creatable intermediate outputs (per-row test scores)
 results/predictions/
+results/parts/
 
 # Python and Jupyter
 .venv/
@@ -27,3 +28,6 @@ kaggle.json
 .vscode/
 .idea/
 .DS_Store
+
+# Kaggle run logs (re-creatable)
+kaggle_logs/
