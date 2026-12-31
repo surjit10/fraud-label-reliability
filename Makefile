@@ -73,3 +73,10 @@ kaggle-fixes:
 kaggle-fixes-fetch:
 	for j in $(FX_JOBS); do $(KAGGLE_RUN) $$j --fetch || exit 1; done
 	$(PY) -m frl.run_fixes --merge
+
+# ---- Steps 7-8: confidence intervals, charts, key numbers (local, no training) ----
+.PHONY: analysis
+analysis:
+	$(PY) -m frl.ci
+	$(PY) -m frl.charts
+	$(PY) -m frl.key_numbers

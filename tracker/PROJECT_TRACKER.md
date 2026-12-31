@@ -50,7 +50,7 @@ read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, re
 | 5 | Damage the labels | ✅ done (auto-advance), committed and pushed | `results/label_damage.csv`, `results/label_damage_sample10.csv` |
 | 6 | Test fixes | ✅ done (auto-advance), committed and pushed | `results/fixes.csv` |
 | 7 | Confidence intervals and charts | ✅ done (auto-advance), committed and pushed | `results/bootstrap_ci.csv`, `results/figures/*.png` |
-| 8 | Report and README | ⬜ | `reports/risk_report.md`, `README.md` |
+| 8 | Report and README | ✅ done (auto-advance), committed and pushed | `reports/risk_report.md`, `README.md`, `results/key_numbers.json` |
 | 9 | Final check | ⬜ | clean rerun log, numbers check, 10 interview questions |
 | 10 | Publish | ⬜ | public repo link |
 
@@ -141,11 +141,11 @@ Modules are created only when their step needs them, so there is no empty code.
 
 ### Step 4: Baseline
 **Result** (from `results/baseline.csv`, trained on Kaggle, 31 min of fitting for 18 settings):
-- Chosen on validation: **HistGradientBoosting** (learning_rate 0.1, 127 leaves, 1000 trees), validation PR-AUC 0.606.
+- Chosen on validation: **HistGradientBoosting** (learning_rate 0.1, 127 leaves, 1000 trees), validation PR-AUC 0.605.
 - Test (period 6): PR-AUC **0.510**, recall in top 1% 0.246 (ceiling 0.286), fraud value caught in top 1% **14.8% ($68,804)**.
 - Logistic regression test: PR-AUC 0.282, value caught 6.8%.
 - Leakage check: the best single feature (C12) reaches PR-AUC 0.195 alone, so there is no leak. Train PR-AUC = 1.0 is memorisation by a 1000-tree model; validation and test are normal.
-- Validation → test drop (0.606 → 0.510): period 6 is further from training (drift).
+- Validation → test drop (0.605 → 0.510): period 6 is further from training (drift).
 - The best setting sits at the edge of the grid (largest model). More trees might add a little, but that does not change a study of *relative* damage.
 - Kaggle rebuilt `feature_summary.csv` identical to the local one, so features are reproducible.
 
@@ -208,6 +208,7 @@ Modules are created only when their step needs them, so there is no empty code.
 - `results/bootstrap_ci.csv`, `results/figures/damage_by_problem.png` and `results/figures/value_recovered_by_fix.png` (with CI error bars).
 
 ### Step 8: Report and README
+**Done:** `reports/risk_report.md` (one page, about 550 words: bottom line, results tables, recommendation, limits) and the full `README.md`. Every figure comes from `results/key_numbers.json` (399 values derived by `python -m frl.key_numbers`). `python -m frl.check_numbers` confirms that every number in both documents matches results/. It already caught two rounding slips: $8,304 → $8,305, and validation PR-AUC 0.606 → 0.605.
 - `reports/risk_report.md`: one page for a risk manager covering the finding, the $ impact, the recommendation and the limits.
 - `README.md`: question, data, method, results table, both charts, how to run (`make setup && make all`), and limitations. It states clearly that **the label problems are simulated** and **the card ID is approximate**.
 - Every number is copied from `results/`, with the source file named.
@@ -250,6 +251,7 @@ Modules are created only when their step needs them, so there is no empty code.
 | D20 | Logistic regression uses `alpha` (= 1/C) | scikit-learn 1.10 deprecates `C`. Same results, no warning, and real warnings (such as "did not converge") stay visible. |
 | D21 | Single-feature PR-AUC as a leakage smoke test | If one input alone ranked fraud almost perfectly, it would probably encode the answer. |
 | D22 | `make baseline` depends on `make features` | Reloading the DB must never leave stale features behind. |
+| D25 | `key_numbers.json` plus an automatic numbers check | Derived figures (such as "−26.9%" or "75% recovered") are computed once in code, and every number in the docs is checked against results/, so the docs cannot drift from the data. |
 | D24 | Steps 5–6 split into parallel Kaggle jobs, merged locally | One fit of the best model takes about 3 min on Kaggle. Running in parallel cuts wall time about 5×. Kaggle allows at most 5 CPU jobs at once, so the tool waits for a free slot. The merge checks that every part scored the same test rows. |
 | D23 | `frl.kaggle_run` packs the working code into the Kaggle script | Training runs on Kaggle (owner's rule). Packing the code means unreviewed code never has to go to GitHub first. Kaggle rebuilds the DB from the competition files, runs the step and returns `results/`. Usage: `make kaggle-<step>`, or `python -m frl.kaggle_run <name> --fetch` to re-attach to a running job. |
 
@@ -265,3 +267,4 @@ Modules are created only when their step needs them, so there is no empty code.
 - **2026-12-31 – Step 5 done:** merged 5 parallel Kaggle parts, checked, committed and pushed. Step 6's 5 jobs running on Kaggle.
 - **2026-12-31 – Step 6 done:** merged 5 parallel Kaggle parts, fixed the recovered-share definition (blank when there is no loss), committed and pushed.
 - **2026-12-31 – Step 7 done:** bootstrap intervals and charts, deltas checked against label_damage.csv and fixes.csv (identical up to float32 rounding, < 1e-5), committed and pushed.
+- **2026-12-31 – Step 8 done:** risk report, README, key_numbers.json and the numbers check (passes), committed and pushed.
