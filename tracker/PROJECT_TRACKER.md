@@ -1,0 +1,206 @@
+# Project tracker: fraud-label-reliability
+
+This file is the single source of truth for **how to proceed**. Read it at the start of every step, and update it at the end of every step.
+
+---
+
+## 1. Rules (set by the project owner)
+
+1. Do one step at a time, then stop and wait for review.
+2. Explain each decision in simple words, so it can be defended in an interview.
+3. SQL in `sql/`, notebooks in `notebooks/`, outputs in `results/`.
+4. Fixed random seeds. Never invent or hand-type results.
+5. Never commit `data/` or secrets to git.
+6. Commit locally after each approved step. Push only in step 10, or when the owner explicitly asks.
+   *Log: on 2026-12-31 the owner asked for Step 1 to be pushed to GitHub straight away.*
+7. **Only one contributor: surjit10.** No `Co-Authored-By` or other attribution trailers in commits or PRs.
+8. Use the project venv (`.venv/`). Keep code optimised and short, with natural comments, in a professional layout.
+9. Before coding a step, first understand the current state (code, results, tracker), so every step stays consistent with the ones before it.
+
+### Your own rules (add below)
+- 
+
+---
+
+## 2. Workflow for every step
+
+```
+read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, results/
+→ make test (must pass) → plan the step (reuse existing helpers)
+→ write code → run it → check outputs and sanity-check the numbers
+→ summarise for review (what, why, simple explanations, numbers from results/)
+→ update this tracker (status, decisions, change log) → STOP and wait
+→ after approval: git commit (author surjit10, no trailers)
+```
+
+**Definition of done for a step:** code runs from a clean state with one `make` target, tests pass, outputs are in `results/`, the tracker is updated and the owner has approved.
+
+---
+
+## 3. Status
+
+| Step | Name | Status | Main outputs |
+|---|---|---|---|
+| 1 | Setup | 🟡 waiting for review | folders, venv, `requirements.txt`, `.gitignore`, `CLAUDE.md`, this tracker |
+| 2 | SQL and data quality | ⬜ not started | `sql/01_load.sql`, `sql/02_quality_checks.sql`, `notebooks/01_data_quality.ipynb` |
+| 3 | Features | ⬜ | `sql/03_features.sql`, `tests/test_features.py` |
+| 4 | Baseline | ⬜ | `results/baseline.csv`, `results/best_model.json` |
+| 5 | Damage the labels | ⬜ | `results/label_damage.csv` |
+| 6 | Test fixes | ⬜ | `results/fixes.csv` |
+| 7 | Confidence intervals and charts | ⬜ | `results/bootstrap_ci.csv`, `results/figures/*.png` |
+| 8 | Report and README | ⬜ | `reports/risk_report.md`, `README.md` |
+| 9 | Final check | ⬜ | clean rerun log, numbers check, 10 interview questions |
+| 10 | Publish | ⬜ | public repo link |
+
+Legend: ⬜ not started · 🔵 in progress · 🟡 waiting for review · ✅ approved and committed
+
+---
+
+## 4. Target folder layout
+
+```
+fraud-label-reliability/
+├── CLAUDE.md                 # rules for the AI assistant
+├── README.md                 # question, method, results, how to run
+├── Makefile                  # one target per step: make data / features / baseline / ...
+├── pyproject.toml            # makes src/frl importable, pytest config
+├── requirements.txt          # pinned versions
+├── data/                     # raw CSVs + fraud.duckdb (git-ignored)
+├── sql/                      # 01_load, 02_quality_checks, 03_features, 04_model_table
+├── src/frl/                  # the Python package
+│   ├── config.py             # paths, seeds, constants
+│   ├── db.py                 # DuckDB connection, run .sql files, named queries
+│   ├── data.py               # model table, time periods, sampling
+│   ├── models.py             # logistic regression and HistGradientBoosting pipelines
+│   ├── metrics.py            # PR-AUC, recall and value caught in top 1%, bootstrap
+│   ├── damage.py             # late / missing / blocked label damage
+│   ├── fixes.py              # the three fixes
+│   └── <step modules>        # baseline.py, label_damage.py, run_fixes.py, ci.py, plots.py
+├── notebooks/                # 01_data_quality ... one per step that needs a story
+├── tests/                    # leakage and unit tests
+├── results/                  # CSV/JSON outputs + figures/ (committed)
+├── reports/                  # one-page risk-manager report
+└── tracker/PROJECT_TRACKER.md
+```
+
+Modules are created only when their step needs them, so there is no empty code.
+
+---
+
+## 5. Blueprint, step by step
+
+### Step 1: Setup ✔ (done, waiting for review)
+- Folder layout as above. `.gitkeep` keeps the empty folders in git.
+- `.venv` with pinned `requirements.txt`, and `pip install -e .` so notebooks and tests can `import frl`.
+- `.gitignore` blocks `data/`, `*.duckdb`, `.venv`, secrets (`.env`, `kaggle.json`, keys) and per-row prediction files.
+- Git repo on branch `main`, remote `origin = github.com/surjit10/fraud-label-reliability`.
+
+### Step 2: SQL and data quality
+**Build**
+- `src/frl/db.py`: `connect()` opens `data/fraud.duckdb`, `run_sql(file, **params)` runs a script, and `queries(file)` reads named blocks (`-- name: row_counts`) into a dict. The notebook then just loops over the checks.
+- `sql/01_load.sql`: `read_csv_auto` both CSVs into `transactions` and `identity`, then `txn = transactions LEFT JOIN identity USING (TransactionID)`.
+- `sql/02_quality_checks.sql`, named queries:
+  - `row_counts`: rows in transactions, identity and txn (the join must keep every transaction row).
+  - `duplicates`: duplicated `TransactionID` in each table.
+  - `missing_values`: share of nulls per column, using DuckDB `UNPIVOT` / `SUMMARIZE`, top 30 shown.
+  - `fraud_by_week`: `TransactionDT // 604800` → week, rows, fraud rate.
+  - `fraud_by_amount_band`: fixed bands 0–25, 25–50, 50–100, 100–250, 250–500, 500–1000, 1000+.
+  - `fraud_by_card_type`: `card4` (network) × `card6` (debit/credit).
+  - `fraud_by_device`: `DeviceType`, with missing identity shown as its own `no identity` group.
+- `notebooks/01_data_quality.ipynb`: runs every check, shows tables and one weekly fraud-rate chart, and ends with a short summary written from the outputs.
+- `make data` builds the DB, and `make quality` executes the notebook.
+
+**Interview points:** why a LEFT JOIN (identity exists for only some payments, and we must not drop payments), and why fraud rate by week matters (it shows drift before we choose a time split).
+
+### Step 3: Features (no future data)
+**Build** `sql/03_features.sql` → table `features(TransactionID, card_id, past_txn_count, secs_since_last_txn, amt_to_past_avg)`.
+- `card_id = card1|card2|card3|card5|addr1`, with NULLs written as `NA` so they do not merge silently.
+  **Limitation:** this is an approximate card ID. Two real cards can share it, and one card that changes address splits into two IDs.
+- Window `PARTITION BY card_id ORDER BY TransactionDT RANGE BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING`.
+  `RANGE … 1 PRECEDING` on the integer seconds means *strictly earlier*: payments in the same second are **not** counted, whatever their row order.
+  - `past_txn_count = COUNT(*) OVER w`
+  - `secs_since_last_txn = TransactionDT - MAX(TransactionDT) OVER w` (NULL for a first payment)
+  - `amt_to_past_avg = TransactionAmt / AVG(TransactionAmt) OVER w`
+- `isFraud` is never read in this SQL.
+
+**Tests** (`tests/test_features.py`)
+1. A tiny hand-made table with known answers, including two payments in the same second.
+2. Future-invariance test: change or delete every row after time T (amounts *and* fraud labels), recompute, and check that features for rows ≤ T are identical.
+3. Static check: the feature SQL text never mentions `isFraud`.
+4. On real data (skipped if the DB is missing): features computed on data cut at day 90 equal the full-data features for those rows.
+
+**Interview point:** "strictly earlier" plus "no labels" is exactly what a live system can know at decision time.
+
+### Step 4: Baseline
+**Build**
+- `sql/04_model_table.sql`: `txn JOIN features`, plus `period = 1..6` from six **equal-width** bins of `TransactionDT` (min to max). Periods 1–4 train, 5 validation, 6 test.
+- `src/frl/data.py`: loads the model table as float32, gives the feature list and `split(df) → train/val/test`, and `sample(df, frac, seed)` for the 10% dry runs.
+- Feature set: `TransactionAmt`, `ProductCD`, `card1–6`, `addr1–2`, `dist1–2`, email domains, `C1–C14`, `D1–D15`, `M1–M9`, identity `id_01–id_38`, `DeviceType`, `DeviceInfo` and the 3 engineered features.
+  Excluded: `TransactionID`, `TransactionDT` (time index), `isFraud`, and `V1–V339` (339 anonymous, highly redundant columns; they add memory and add nothing explainable). This is noted as a limitation and may be tried as a validation-only ablation.
+- `src/frl/models.py`:
+  - Logistic regression: median impute + missing indicator → StandardScaler, plus OneHotEncoder(min_frequency) for categoricals.
+  - HistGradientBoostingClassifier: OrdinalEncoder for categoricals (rare levels grouped), native NaN handling, `early_stopping=False` because its built-in random holdout would break the time split.
+- `src/frl/metrics.py`
+  - `pr_auc` = average precision. It suits ~3.5% fraud, where ROC-AUC looks good too easily.
+  - `top_mask(scores, 0.01)` flags the riskiest 1% of payments (the alert budget).
+  - `recall_top1` = fraud caught in the top 1% / all fraud.
+  - `value_top1` = fraud $ caught in the top 1% / all fraud $, plus the $ amount itself.
+- `src/frl/baseline.py`: a small grid for each model, scored on **validation only** (PR-AUC). The best settings are refit on periods 1–4 and scored on test. Outputs: `results/baseline.csv` (model, params, split, metrics) and `results/best_model.json`.
+- Leakage check if scores look too good (for example test PR-AUC far above what is usual for this dataset): single-feature PR-AUC, permutation importance on validation, and confirm no ID or time columns.
+
+**Interview points:** why a time split rather than a random one (a random split leaks the future and overstates the score), and why a top-1% budget (an investigation team can review only so many alerts).
+
+### Step 5: Damage the labels (training labels only)
+**Build** `src/frl/damage.py` (pure functions that return a new `y` or a keep-mask) and `src/frl/label_damage.py` (the runner).
+- The model is always the best baseline config, and it is always scored on the **original** test labels.
+- **A. Late:** fraud with `TransactionDT` in the last 15 / 30 / 60 days of training → relabelled genuine (chargebacks not arrived yet). Deterministic.
+- **B. Missing:** a random 5 / 15 / 30% of training fraud → genuine. Seeds 0–4.
+- **C. Blocked:** first model = best config trained on period 1. Score periods 2–4, block the riskiest 1% / 2% within each period, and **remove** blocked payments from training (a blocked payment never gets an outcome). Final training set = period 1 + unblocked 2–4.
+- Run `--sample 0.1` first (fast check), then full data.
+- `results/label_damage.csv`: scenario, level, seed, sample_frac, n_train, train_fraud, labels_changed_or_removed, pr_auc, recall_top1, value_top1, value_top1_usd, and the deltas vs clean.
+- Per-row test scores → `results/predictions/*.parquet` (git-ignored, re-creatable) for the bootstrap in step 7.
+
+### Step 6: Test fixes
+**Build** `src/frl/fixes.py` + `src/frl/run_fixes.py`
+- **Late → drop the newest 15 / 30 / 60 days** of training (both classes). Less data, but no false "genuine" labels.
+- **Missing → class reweighting** (balanced weights computed on the damaged labels). Honest expectation: reweighting does not undo label flips, so it may fail. If it fails, report it.
+- **Blocked → let a random 5% of blocked payments through.** They get real labels and weight 1/0.05 = 20 (inverse-propensity weighting); the other 95% stay removed. Seeds 0–4.
+- `results/fixes.csv`: problem, level, fix, seed, metrics, delta_vs_damaged, delta_vs_clean, and `recovered_share = (fix − damaged) / (clean − damaged)`. Failed fixes are kept in the table.
+
+### Step 7: Confidence intervals and charts
+- `src/frl/ci.py`: paired bootstrap, B = 1000, seed 42, on test rows. Each resample scores *both* models on the same rows. Reported: ΔPR-AUC and Δ fraud value caught (share and $), with 95% CI from the 2.5 / 97.5 percentiles. For seeded scenarios, the delta is averaged over the 5 seeds inside each resample.
+- `clear = CI excludes 0`. Anything not clear is said plainly.
+- `results/bootstrap_ci.csv`, `results/figures/damage_by_problem.png` and `results/figures/value_recovered_by_fix.png` (with CI error bars).
+
+### Step 8: Report and README
+- `reports/risk_report.md`: one page for a risk manager covering the finding, the $ impact, the recommendation and the limits.
+- `README.md`: question, data, method, results table, both charts, how to run (`make setup && make all`), and limitations. It states clearly that **the label problems are simulated** and **the card ID is approximate**.
+- Every number is copied from `results/`, with the source file named.
+
+### Step 9: Final check
+- `make clean && make all` from scratch, then `make test`.
+- A leakage review (features, splits, fixes use only training info).
+- A numbers check: a script confirms that every number in the README and report matches `results/`.
+- Then 10 interview questions, one at a time, with corrections.
+
+### Step 10: Publish
+- `git ls-files` contains no `data/`, `.duckdb`, `.env` or keys, and a grep finds no tokens.
+- Push to `github.com/surjit10/fraud-label-reliability` (public), then share the link.
+
+---
+
+## 6. Decision log (simple explanations for interviews)
+
+| # | Decision | Why, in simple words |
+|---|---|---|
+| D1 | Project venv + pinned versions | Anyone can rebuild the same environment, so results repeat exactly. |
+| D2 | `src/` package + `Makefile` | Logic lives in one importable place, and each step runs with one command. |
+| D3 | DuckDB for data prep | It runs SQL straight on large CSVs on a laptop, with no server to set up. |
+| D4 | Data and the DB file are git-ignored | Kaggle data cannot be redistributed, and it is large. |
+| D5 | Single contributor, no AI trailers | The owner is the sole author of the repo. |
+| D6 | Repo commit email = GitHub noreply address | Commits always link to the surjit10 account, and no personal email is made public. |
+
+---
+
+## 7. Change log
+- **2026-12-31 – Step 1:** created the structure, venv, requirements, .gitignore, CLAUDE.md and this tracker, initialised git and pushed the setup at the owner's request.

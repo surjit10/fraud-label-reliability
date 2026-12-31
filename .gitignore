@@ -1,0 +1,29 @@
+# Raw data and the DuckDB file stay local (Kaggle licence and size)
+data/*
+!data/.gitkeep
+*.duckdb
+*.duckdb.wal
+
+# Re-creatable intermediate outputs (per-row test scores)
+results/predictions/
+
+# Python and Jupyter
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets
+.env
+.env.*
+kaggle.json
+*.pem
+*.key
+.claude/settings.local.json
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
