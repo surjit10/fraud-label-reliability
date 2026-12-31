@@ -49,7 +49,7 @@ read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, re
 | 4 | Baseline | ✅ done (auto-advance), committed and pushed | `results/baseline.csv`, `results/baseline_grid.csv`, `results/best_model.json`, `results/leakage_check.csv` |
 | 5 | Damage the labels | ✅ done (auto-advance), committed and pushed | `results/label_damage.csv`, `results/label_damage_sample10.csv` |
 | 6 | Test fixes | ✅ done (auto-advance), committed and pushed | `results/fixes.csv` |
-| 7 | Confidence intervals and charts | ⬜ | `results/bootstrap_ci.csv`, `results/figures/*.png` |
+| 7 | Confidence intervals and charts | ✅ done (auto-advance), committed and pushed | `results/bootstrap_ci.csv`, `results/figures/*.png` |
 | 8 | Report and README | ⬜ | `reports/risk_report.md`, `README.md` |
 | 9 | Final check | ⬜ | clean rerun log, numbers check, 10 interview questions |
 | 10 | Publish | ⬜ | public repo link |
@@ -197,6 +197,12 @@ Modules are created only when their step needs them, so there is no empty code.
 - `results/fixes.csv`: problem, level, fix, seed, metrics, delta_vs_damaged, delta_vs_clean, and `recovered_share = (fix − damaged) / (clean − damaged)`. Failed fixes are kept in the table.
 
 ### Step 7: Confidence intervals and charts
+**Result** (`results/bootstrap_ci.csv`: 1000 paired resamples, seed 42, run locally in about 5.5 min, not the 30 s estimated. `delta` = observed test difference, CI = bootstrap 2.5–97.5 percentiles):
+- **Damage vs clean (PR-AUC):** every label problem is a clear loss. Late −0.126 / −0.145 / −0.239. Missing −0.014 / −0.030 / −0.050. Blocked −0.013 / −0.017.
+- **Damage vs clean (fraud $ in top 1%):** late 30 d −$13,306 [−20,569, −6,428] and 60 d −$18,504 [−26,716, −12,209] are clear. Late 15 d −$9,832 is *not clear* [−17,786, +491]. Missing 5/15% and blocked show clear *gains* in $ (e.g. blocked 1% +$9,948). Missing 30% is not clear.
+- **Fix vs damaged:** drop-newest-days is clear on PR-AUC at all levels (+0.109 / +0.105 / +0.180). In $ it is clear for 30 d (+$4,802 [40, 10,246]) and 60 d (+$8,305 [3,044, 14,235]), not for 15 d. Reweighting is a clear PR-AUC *loss* at every level, with no clear $ change. Release-5% is clear only on PR-AUC for top 1% (+0.006), and a clear $ drop for top 2%.
+- **Caveat:** the intervals cover test-sample noise only, not retraining noise (one clean model). The $ gains from missing/blocked damage probably reflect how unstable a 1%-budget dollar metric is for a single model, not a real benefit.
+- Charts: `results/figures/damage_by_problem.png`, `results/figures/value_recovered_by_fix.png`.
 - `src/frl/ci.py`: paired bootstrap, B = 1000, seed 42, on test rows. Each resample scores *both* models on the same rows. Reported: ΔPR-AUC and Δ fraud value caught (share and $), with 95% CI from the 2.5 / 97.5 percentiles. For seeded scenarios, the delta is averaged over the 5 seeds inside each resample.
 - `clear = CI excludes 0`. Anything not clear is said plainly.
 - `results/bootstrap_ci.csv`, `results/figures/damage_by_problem.png` and `results/figures/value_recovered_by_fix.png` (with CI error bars).
@@ -258,3 +264,4 @@ Modules are created only when their step needs them, so there is no empty code.
 - **2026-12-31 – Step 4 done:** Kaggle run finished at 12:09. Results checked (no leakage), committed and pushed. Steps 5–6 coded and tested locally (no training), and launched as parallel Kaggle jobs.
 - **2026-12-31 – Step 5 done:** merged 5 parallel Kaggle parts, checked, committed and pushed. Step 6's 5 jobs running on Kaggle.
 - **2026-12-31 – Step 6 done:** merged 5 parallel Kaggle parts, fixed the recovered-share definition (blank when there is no loss), committed and pushed.
+- **2026-12-31 – Step 7 done:** bootstrap intervals and charts, deltas checked against label_damage.csv and fixes.csv (identical up to float32 rounding, < 1e-5), committed and pushed.
