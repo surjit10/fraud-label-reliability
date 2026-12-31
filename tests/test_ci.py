@@ -1,4 +1,4 @@
-"""Step 7: the fast bootstrap scoring equals scikit-learn on the expanded resample."""
+"""The fast bootstrap scoring equals scikit-learn on the expanded resample."""
 import numpy as np
 import pandas as pd
 import pytest

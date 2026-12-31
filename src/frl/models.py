@@ -45,6 +45,6 @@ def predict(model, df, cols):
 
 
 def best_model():
-    """The model and settings chosen in Step 4 (on validation only)."""
+    """The model and settings chosen by frl.baseline (on validation only)."""
     spec = json.loads((RESULTS / "best_model.json").read_text())
     return spec["model"], spec["params"]

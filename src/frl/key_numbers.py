@@ -1,5 +1,5 @@
-"""Step 8: every figure quoted in the README and report, derived from results/ in one place.
-Writes results/key_numbers.json; the Step 9 check confirms each number in the docs is found here."""
+"""Every figure quoted in the README and report, derived from results/ in one place.
+Writes results/key_numbers.json; frl.check_numbers confirms each number in the docs is found here."""
 import json
 
 import pandas as pd

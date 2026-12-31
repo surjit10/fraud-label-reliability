@@ -11,7 +11,7 @@ setup:  ## create the venv and install pinned libraries + the frl package
 test:
 	$(PY) -m pytest -q
 
-# ---- Step 2: load data and run the data-quality notebook --------------------
+# ---- Data: load into DuckDB and run the data-quality notebook ---------------
 DB := data/fraud.duckdb
 NB := $(PY) -m nbconvert --to notebook --execute --inplace
 
@@ -24,28 +24,28 @@ data: $(DB)
 quality: $(DB)
 	$(NB) notebooks/01_data_quality.ipynb
 
-# ---- Step 3: card-history features ------------------------------------------
+# ---- Card-history features --------------------------------------------------
 .PHONY: features
 features: $(DB)
 	$(PY) -m frl.features
 
-# ---- Step 4: baseline models --------------------------------------------------
+# ---- Baseline models (local run) ---------------------------------------------
 .PHONY: baseline
 baseline: features
 	$(PY) -m frl.baseline
 
-# ---- Step 5: label damage (same command, used by Kaggle) ---------------------
+# ---- Label damage (local run; Kaggle runs the same module) -----------------
 .PHONY: label-damage
 label-damage: features
 	$(PY) -m frl.label_damage
 
-# ---- Training runs on Kaggle (owner's rule: never train on this computer) ----
+# ---- Training on Kaggle (free CPU); see src/frl/kaggle_run.py --------------
 KAGGLE_RUN := $(PY) -m frl.kaggle_run
 .PHONY: kaggle-baseline kaggle-label-damage kaggle-label-damage-fetch
 kaggle-baseline:
 	$(KAGGLE_RUN) baseline "python -m frl.baseline"
 
-# Step 5 as five parallel Kaggle jobs (~6 fits each); fetch them all, then merge the parts locally.
+# Label damage as five parallel Kaggle jobs (~6 fits each); fetch them all, then merge the parts locally.
 LD := python -m frl.label_damage
 LD_JOBS := ld-sample ld-clean-late ld-blocked-m4 ld-missing-01 ld-missing-23
 kaggle-label-damage:
@@ -59,7 +59,7 @@ kaggle-label-damage-fetch:
 	for j in $(LD_JOBS); do $(KAGGLE_RUN) $$j --fetch || exit 1; done
 	$(PY) -m frl.label_damage --merge
 
-# Step 6 as five parallel Kaggle jobs; needs results/label_damage.csv before the merge.
+# Fixes as five parallel Kaggle jobs; needs results/label_damage.csv before the merge.
 FX := python -m frl.run_fixes
 FX_JOBS := fx-late-m4 fx-missing-01 fx-missing-23 fx-blocked-01 fx-blocked-234
 .PHONY: kaggle-fixes kaggle-fixes-fetch
@@ -74,7 +74,7 @@ kaggle-fixes-fetch:
 	for j in $(FX_JOBS); do $(KAGGLE_RUN) $$j --fetch || exit 1; done
 	$(PY) -m frl.run_fixes --merge
 
-# ---- Steps 7-8: confidence intervals, charts, key numbers (local, no training) ----
+# ---- Analysis: confidence intervals, charts, key numbers (local, no training) ----
 .PHONY: analysis
 analysis:
 	$(PY) -m frl.ci

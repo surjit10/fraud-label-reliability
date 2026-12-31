@@ -1,4 +1,4 @@
-"""Step 7 charts, drawn from results/bootstrap_ci.csv only.
+"""Charts, drawn from results/bootstrap_ci.csv only.
 Bars are the mean change; whiskers are the 95% paired-bootstrap interval. Hatched, pale bars are
 differences that are not statistically clear (the interval crosses zero)."""
 import matplotlib.pyplot as plt

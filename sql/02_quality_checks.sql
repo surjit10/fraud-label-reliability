@@ -1,4 +1,4 @@
--- Step 2 data-quality checks. Each "-- name:" block is one check, run by the notebook.
+-- Data-quality checks. Each "-- name:" block is one check, run by the notebook.
 
 -- name: overview
 SELECT COUNT(*)                                          AS payments,

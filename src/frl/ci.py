@@ -1,4 +1,4 @@
-"""Step 7: 95% paired bootstrap confidence intervals on the test set.
+"""95% paired bootstrap confidence intervals on the test set.
 
 Paired = every model is scored on the SAME resampled test rows, so the difference between two
 models reflects the models, not luck in which rows were drawn. Seeded runs (missing labels,

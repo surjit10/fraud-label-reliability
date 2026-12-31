@@ -1,4 +1,4 @@
-"""Step 2: load the two Kaggle CSVs into DuckDB and build the joined table `txn`."""
+"""Load the two Kaggle CSVs into DuckDB and build the joined table `txn`."""
 from frl.config import DATA, DB_PATH
 from frl.db import connect, run_script
 

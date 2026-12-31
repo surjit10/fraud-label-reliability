@@ -1,5 +1,5 @@
-"""Step 6: apply each fix to its damaged training set, score on the TRUE test labels, and compare
-with the damaged model (Step 5) and the clean baseline. Failed fixes are reported too.
+"""Apply each fix to its damaged training set, score on the TRUE test labels, and compare
+with the damaged model (frl.label_damage) and the clean baseline. Failed fixes are reported too.
 
     python -m frl.run_fixes --part a --only late          # parts run in parallel on Kaggle
     python -m frl.run_fixes --merge                       # parts + label_damage.csv -> results/fixes.csv

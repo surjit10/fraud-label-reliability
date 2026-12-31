@@ -1,4 +1,4 @@
-"""Step 9: every number in the README and the report must come from results/.
+"""Every number in the README and the report must come from results/.
 
 A number in the docs passes if some value in results/ (CSV cells, key_numbers.json, best_model.json)
 rounds to it at the precision shown, as is or x100 for percentages. Design settings (the 1% budget,

@@ -1,4 +1,4 @@
-"""Step 6: one fix per label problem. Each returns (labels, rows to train on, sample weights or None)."""
+"""One fix per label problem. Each returns (labels, rows to train on, sample weights or None)."""
 import numpy as np
 from sklearn.utils.class_weight import compute_sample_weight
 

@@ -1,4 +1,4 @@
--- Step 3 sanity summary of the card-history features (saved to results/feature_summary.csv).
+-- Sanity summary of the card-history features (saved to results/feature_summary.csv).
 -- card_id parts are digits, so 'NA' can only come from a missing part.
 SELECT COUNT(*)                                     AS payments,
        COUNT(DISTINCT card_id)                      AS approx_cards,

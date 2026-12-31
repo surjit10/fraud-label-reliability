@@ -1,4 +1,4 @@
--- Step 4: one row per payment with the model inputs, the label and its time period.
+-- One row per payment with the model inputs, the label and its time period.
 -- Six equal-width periods of TransactionDT: 1-4 train, 5 validation, 6 test.
 -- Left out: TransactionDT as an input (time index), V1-V339 (339 anonymous, highly redundant columns).
 WITH bounds AS (SELECT MIN(TransactionDT) AS lo, MAX(TransactionDT) AS hi FROM txn)

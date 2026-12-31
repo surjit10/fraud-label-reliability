@@ -1,4 +1,4 @@
-"""Step 4: the alert-budget metrics are computed correctly, and the time split never mixes periods."""
+"""The alert-budget metrics are computed correctly, and the time split never mixes periods."""
 import numpy as np
 import pandas as pd
 import pytest

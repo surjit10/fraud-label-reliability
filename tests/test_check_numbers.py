@@ -1,4 +1,4 @@
-"""Step 9: the numbers check passes true figures and flags a planted wrong one."""
+"""The numbers check passes true figures and flags a planted wrong one."""
 import numpy as np
 
 from frl.check_numbers import check

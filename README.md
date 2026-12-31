@@ -64,13 +64,13 @@ make data quality features       # DuckDB load, data-quality notebook, features
 make test                        # unit and leakage tests
 ```
 
-Model training ran on **Kaggle** (free CPU, 4 cores). [src/frl/kaggle_run.py](src/frl/kaggle_run.py) packs the code into a private Kaggle script, rebuilds the data there, runs the step and downloads `results/`. It needs a Kaggle API token and the competition rules accepted.
+Model training ran on **Kaggle** (free CPU, 4 cores). [src/frl/kaggle_run.py](src/frl/kaggle_run.py) packs the code into a private Kaggle script, rebuilds the data there, runs the step and downloads `results/`. It needs the Kaggle CLI (`.venv/bin/pip install kaggle==2.2.6`), an API token in `~/.kaggle/access_token`, and the competition rules accepted.
 
 ```bash
-make kaggle-baseline                                  # Step 4
-make kaggle-label-damage && make kaggle-label-damage-fetch   # Step 5: 5 parallel jobs, then merge
-make kaggle-fixes && make kaggle-fixes-fetch                 # Step 6: 5 parallel jobs, then merge
-make analysis                    # Steps 7-8, local: bootstrap intervals, charts, key numbers
+make kaggle-baseline                                         # baseline grid
+make kaggle-label-damage && make kaggle-label-damage-fetch   # label damage: 5 parallel jobs, then merge
+make kaggle-fixes && make kaggle-fixes-fetch                 # fixes: 5 parallel jobs, then merge
+make analysis                                                # local: bootstrap intervals, charts, key numbers
 ```
 
 Without Kaggle, the same steps run locally: `make baseline label-damage`, `python -m frl.label_damage --merge`, `python -m frl.run_fixes && python -m frl.run_fixes --merge`, then `make analysis`.
@@ -85,7 +85,6 @@ Without Kaggle, the same steps run locally: `make baseline label-damage`, `pytho
 | `tests/` | Leakage and unit tests |
 | `results/` | Every number and chart used in this README and the report |
 | `reports/` | One-page risk-manager report |
-| `tracker/` | Project plan, status and decision log |
 
 ## Limitations
 

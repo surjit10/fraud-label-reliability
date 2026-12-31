@@ -1,4 +1,4 @@
-"""Step 3: card-history features use only strictly earlier payments and never the fraud label."""
+"""Card-history features use only strictly earlier payments and never the fraud label."""
 import re
 
 import numpy as np

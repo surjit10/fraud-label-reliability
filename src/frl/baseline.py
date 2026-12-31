@@ -1,4 +1,4 @@
-"""Step 4: logistic regression vs gradient boosting on the time split. Settings are chosen on
+"""Baseline: logistic regression vs gradient boosting on the time split. Settings are chosen on
 validation (period 5) only; test (period 6) is scored once, for the chosen settings."""
 import argparse
 import json

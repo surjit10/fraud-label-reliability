@@ -1,4 +1,4 @@
-"""Step 2: the load keeps one row per payment, and every quality check runs."""
+"""The load keeps one row per payment, and every quality check runs."""
 from frl.db import connect, queries
 
 

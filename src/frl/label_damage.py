@@ -1,4 +1,4 @@
-"""Step 5: train the Step 4 model on damaged training labels and score it on the TRUE test labels.
+"""Train the chosen baseline model on damaged training labels and score it on the TRUE test labels.
 
 Runs can be split into parts (run in parallel on Kaggle), then merged:
     python -m frl.label_damage --part all --sample 0.1                    # quick check on a 10% sample

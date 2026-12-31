@@ -1,4 +1,4 @@
--- Step 2: raw tables straight from the CSVs, then one row per payment with identity attached.
+-- Raw tables straight from the CSVs, then one row per payment with identity attached.
 -- sample_size = -1 scans the whole file to infer types, so sparse columns are not mistyped.
 CREATE OR REPLACE TABLE transactions AS
 SELECT * FROM read_csv('{{data}}/train_transaction.csv', header = true, sample_size = -1);

@@ -1,4 +1,4 @@
-"""Step 5: each label problem damages exactly what it should, and nothing else."""
+"""Each label problem damages exactly what it should, and nothing else."""
 import numpy as np
 import pandas as pd
 

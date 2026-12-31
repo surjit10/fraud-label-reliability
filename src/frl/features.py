@@ -1,4 +1,4 @@
-"""Step 3: build card-history features in DuckDB and save a short summary to results/."""
+"""Build card-history features in DuckDB and save a short summary to results/."""
 from frl.config import RESULTS
 from frl.db import connect, read_sql, run_script
 

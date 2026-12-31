@@ -1,4 +1,4 @@
--- Step 3: card-history features built only from STRICTLY EARLIER payments of the same card.
+-- Card-history features built only from STRICTLY EARLIER payments of the same card.
 -- The fraud label is never used, so these are exactly what a live system knows at decision time.
 --
 -- card_id is APPROXIMATE: card1|card2|card3|card5|addr1. Two real cards can share it, and one
