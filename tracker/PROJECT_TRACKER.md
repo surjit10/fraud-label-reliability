@@ -12,7 +12,7 @@ This file is the single source of truth for **how to proceed**. Read it at the s
 4. Fixed random seeds. Never invent or hand-type results.
 5. Never commit `data/` or secrets to git.
 6. Commit locally after each approved step. Push only in step 10, or when the owner explicitly asks.
-   *Log: on 2026-12-31 the owner asked for Step 1 to be pushed to GitHub straight away.*
+   *Log: on 2026-12-31 the owner asked for Step 1 to be pushed straight away, and then Steps 2–4, so Step 4 can be trained on Kaggle.*
 7. **Only one contributor: surjit10.** No `Co-Authored-By` or other attribution trailers in commits or PRs.
 8. Use the project venv (`.venv/`). Keep code optimised and short, with natural comments, in a professional layout.
 9. Before coding a step, first understand the current state (code, results, tracker), so every step stays consistent with the ones before it.
@@ -43,8 +43,8 @@ read CLAUDE.md + this tracker → git log/status → read src/, sql/, tests/, re
 |---|---|---|---|
 | 1 | Setup | ✅ approved, committed, pushed | folders, venv, `requirements.txt`, `.gitignore`, `CLAUDE.md`, this tracker |
 | 2 | SQL and data quality | ✅ approved, committed (local) | `sql/01_load.sql`, `sql/02_quality_checks.sql`, `notebooks/01_data_quality.ipynb` |
-| 3 | Features | 🟡 waiting for review | `sql/03_features.sql`, `sql/03_feature_summary.sql`, `tests/test_features.py`, `results/feature_summary.csv` |
-| 4 | Baseline | ⬜ | `results/baseline.csv`, `results/best_model.json` |
+| 3 | Features | ✅ approved, committed (local) | `sql/03_features.sql`, `sql/03_feature_summary.sql`, `tests/test_features.py`, `results/feature_summary.csv` |
+| 4 | Baseline | 🔵 code pushed (unreviewed work in progress); full training run on Kaggle by the owner | `results/baseline.csv`, `results/baseline_grid.csv`, `results/best_model.json`, `results/leakage_check.csv` |
 | 5 | Damage the labels | ⬜ | `results/label_damage.csv` |
 | 6 | Test fixes | ⬜ | `results/fixes.csv` |
 | 7 | Confidence intervals and charts | ⬜ | `results/bootstrap_ci.csv`, `results/figures/*.png` |
@@ -215,6 +215,12 @@ Modules are created only when their step needs them, so there is no empty code.
 | D14 | `RANGE … 1 PRECEDING` window, not `ROWS` | 17,191 payments share a second with another payment. `ROWS` would let a same-second payment count as "earlier" depending on row order. `RANGE` on seconds counts only payments at least 1 s earlier. |
 | D15 | Card parts cast to whole numbers, missing → `NA` | `card2=150.0` and `150` become the same text, and a missing part never silently merges with a real value. |
 | D16 | Tests proven by planted leaks | A test that cannot fail proves nothing. We broke the SQL three ways and the tests caught each one. |
+| D17 | SQL placeholders are `{{name}}` | `${name}` clashed with `$` in SQL regexes. Double braces never appear in our SQL, and a missing value raises an error. |
+| D18 | Recall is reported next to its ceiling | With 1% of payments flagged and about 3.5% fraud, at most about 29% of fraud can be caught. A recall of 0.25 is close to the best possible, not "bad". |
+| D19 | Tuned models are scored on test only once, for the chosen settings | If test scores guided any choice, test would become a second validation set and the reported score would be optimistic. |
+| D20 | Logistic regression uses `alpha` (= 1/C) | scikit-learn 1.10 deprecates `C`. Same results, no warning, and real warnings (such as "did not converge") stay visible. |
+| D21 | Single-feature PR-AUC as a leakage smoke test | If one input alone ranked fraud almost perfectly, it would probably encode the answer. |
+| D22 | `make baseline` depends on `make features` | Reloading the DB must never leave stale features behind. |
 
 ---
 
@@ -223,3 +229,4 @@ Modules are created only when their step needs them, so there is no empty code.
 - **2026-12-31 – Step 2 (in progress):** wrote the load SQL, quality checks, notebook and tests. They are tested on made-up data and waiting for the Kaggle CSVs (no Kaggle credentials on this machine). Note: DuckDB 2.0 removed `relation.fetchone()`, so use `con.execute(...).fetchone()`.
 - **2026-12-31 – Step 2 (done, waiting for review):** the owner placed the Kaggle zip in `data/`. Extracted `train_transaction.csv` (590,540 × 394) and `train_identity.csv` (144,233 × 41), loaded them, ran the notebook and wrote the summary.
 - **2026-12-31 – Step 3 (done, waiting for review):** card-history features using strictly earlier payments only, 5 leakage tests (including a real-data cut at day 90), checked by planting leaks. Step 2 committed locally as surjit10.
+- **2026-12-31 – Step 4 (work in progress):** model table with 6 time periods, metrics, the two model pipelines, the baseline runner and tests (11 pass). The 10% dry run worked (HistGradientBoosting beat logistic regression on validation, no sign of leakage). The full local run was stopped at the owner's request, who will train on Kaggle: set `FRL_DATA=/kaggle/input/ieee-fraud-detection` and `FRL_DB=/kaggle/working/fraud.duckdb`, then run `python -m frl.load && python -m frl.features && python -u -m frl.baseline`, and copy the 4 files from `results/` back. Steps 2–4 pushed to GitHub at the owner's request.

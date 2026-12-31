@@ -1,5 +1,5 @@
 # One command per step; later steps add their targets here.
-PY := .venv/bin/python
+PY := .venv/bin/python -u
 
 .PHONY: setup test
 setup:  ## create the venv and install pinned libraries + the frl package
@@ -28,3 +28,8 @@ quality: $(DB)
 .PHONY: features
 features: $(DB)
 	$(PY) -m frl.features
+
+# ---- Step 4: baseline models --------------------------------------------------
+.PHONY: baseline
+baseline: features
+	$(PY) -m frl.baseline

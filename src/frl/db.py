@@ -1,6 +1,5 @@
 """DuckDB helpers. SQL lives in sql/*.sql; Python only fills paths and runs it."""
 import re
-from string import Template
 
 import duckdb
 
@@ -15,10 +14,9 @@ def connect(path=DB_PATH, read_only=False):
 
 
 def read_sql(name, **params):
-    """Read sql/<name>; fill ${placeholders} such as ${data} only when params are given,
-    so a literal $ (e.g. in a regex) in other files is left alone."""
-    text = (SQL / name).read_text()
-    return Template(text).substitute(params) if params else text
+    """Read sql/<name>, filling {{placeholders}} such as {{data}}. A missing value raises KeyError;
+    the double braces never clash with SQL itself (regexes use $, struct literals single braces)."""
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: str(params[m[1]]), (SQL / name).read_text())
 
 
 def run_script(con, name, **params):
